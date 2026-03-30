@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlexAI - Workouts</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .category-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .category-card:hover {
+            transform: scale(1.02);
+            border-color: var(--primary);
+        }
+
+        .category-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        .category-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 0.5rem;
+        }
+
+        .category-desc {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-layout">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="nav-logo">
+                <i class="fas fa-dumbbell" style="color: var(--primary);"></i> Flex<span>AI</span>
+            </div>
+
+            <a href="dashboard.html" class="nav-item">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="#" class="nav-item active">
+                <i class="fas fa-list-ul"></i> Workouts
+            </a>
+            <a href="chat.html" class="nav-item">
+                <i class="fas fa-robot"></i> FlexAI Chat
+            </a>
+
+            <div style="margin-top: auto; padding-top: 5rem;">
+                <a href="#" class="nav-item" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="header-bar">
+                <div>
+                    <h1 class="user-greeting">Workout <span>Library</span></h1>
+                    <p style="color: var(--text-muted); margin-top: 5px;">Choose a muscle group to focus on today.</p>
+                </div>
+            </header>
+
+            <div class="category-grid" id="categoryGrid">
+                <div class="glass-card category-card" onclick="loadCategory('Chest')">
+                    <i class="fas fa-fire category-icon"></i>
+                    <div class="category-title">Chest</div>
+                    <div class="category-desc">Bench Press, Push-ups, Flys</div>
+                </div>
+                <div class="glass-card category-card" onclick="loadCategory('Legs')">
+                    <i class="fas fa-running category-icon"></i>
+                    <div class="category-title">Legs</div>
+                    <div class="category-desc">Squats, Lunges, Calf Raises</div>
+                </div>
+                <div class="glass-card category-card" onclick="loadCategory('Abs')">
+                    <i class="fas fa-child category-icon"></i>
+                    <div class="category-title">Abs</div>
+                    <div class="category-desc">Crunches, Planks, Twists</div>
+                </div>
+                <div class="glass-card category-card" onclick="loadCategory('Arms')">
+                    <i class="fas fa-hand-rock category-icon"></i>
+                    <div class="category-title">Arms</div>
+                    <div class="category-desc">Bicep Curls, Tricep Dips</div>
+                </div>
+                <div class="glass-card category-card" onclick="loadCategory('Full Body')">
+                    <i class="fas fa-dumbbell category-icon"></i>
+                    <div class="category-title">Full Body</div>
+                    <div class="category-desc">Burpees, Deadlifts, Jumping Jacks</div>
+                </div>
+            </div>
+
+            <!-- Video Player Section (Hidden by default) -->
+            <div id="videoSection" style="display: none; margin-top: 2rem;">
+                <button class="btn-primary" style="width: auto; margin-bottom: 2rem;" onclick="goBack()"><i
+                        class="fas fa-arrow-left"></i> Back to Categories</button>
+                <div id="videoList" style="display: flex; flex-direction: column; gap: 2rem;">
+                    <!-- Videos will be injected here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        // Guard Authentication
+        const username = localStorage.getItem('FLEXAI_USERNAME');
+        if (!username) window.location.href = 'index.html';
+
+        function logout() {
+            localStorage.removeItem('FLEXAI_USERNAME');
+            window.location.href = 'index.html';
+        }
+
+        async function loadCategory(categoryName) {
+            document.getElementById('categoryGrid').style.display = 'none';
+            document.getElementById('videoSection').style.display = 'block';
+
+            const listObj = document.getElementById('videoList');
+            listObj.innerHTML = '<div class="loader"></div> Loading videos...';
+
+            // Map categories to exactly known DB exercise names from Android
+            const categoryMappings = {
+                'Chest': ['bench_press', 'pushups', 'dumbbell_flys', 'cable_crossover', 'incline_press'],
+                'Legs': ['squats', 'lunges', 'legpress'],
+                'Abs': ['crunches', 'plank', 'russian twists'],
+                'Arms': ['Bicepcurl', 'tricepdips', 'hammer curls'],
+                'Full Body': ['burpees', 'deadlifts', 'jumpingjacks', 'mountainclimber']
+            };
+
+            const exerciseIds = categoryMappings[categoryName] || [];
+            listObj.innerHTML = '';
+            let videosFound = 0;
+
+            for (const id of exerciseIds) {
+                const res = await ApiService.getVideos(id);
+                if (res.ok && res.data.length > 0) {
+                    videosFound++;
+                    res.data.forEach(video => {
+                        const card = document.createElement('div');
+                        card.className = 'glass-card';
+                        card.style.textAlign = 'center';
+
+                        let videoUrl = video.video_file;
+                        if (videoUrl.startsWith('/')) {
+                            // BASE_URL is something like "https://blizzardly.ngrok-free.dev/api"
+                            const domain = BASE_URL.split('/api')[0];
+                            videoUrl = domain + videoUrl;
+                        } else if (!videoUrl.startsWith('http')) {
+                            const domain = BASE_URL.split('/api')[0];
+                            videoUrl = domain + '/media/' + videoUrl; // Fallback
+                        }
+
+                        // Force HTTPS because Ngrok redirects HTTP to HTTPS and drops fetch headers
+                        if (videoUrl.startsWith('http://')) {
+                            videoUrl = videoUrl.replace('http://', 'https://');
+                        }
+
+                        // Convert snake_case ID to Title Case for display
+                        const displayTitle = id.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+
+                        card.innerHTML = `
+                            <h2 style="color: white; margin-bottom: 1rem;">${displayTitle}</h2>
+                            <div id="loading-${id}" style="color: var(--text-muted); margin-bottom: 1rem;"><div class="loader" style="width: 15px; height: 15px;"></div> Fetching video stream...</div>
+                            <video id="vid-${id}" controls style="width: 100%; max-width: 600px; border-radius: 8px; display: none;">
+                                <source id="src-${id}" src="" type="video/mp4">
+                                Your browser does not support the video tag.
+                            </video>
+                        `;
+                        listObj.appendChild(card);
+
+                        // Fetch the video manually as a Blob to inject the ngrok header
+                        fetch(videoUrl, {
+                            headers: { 'ngrok-skip-browser-warning': 'true' }
+                        })
+                            .then(r => r.blob())
+                            .then(blob => {
+                                const blobUrl = URL.createObjectURL(blob);
+                                document.getElementById(`src-${id}`).src = blobUrl;
+                                const vidElement = document.getElementById(`vid-${id}`);
+                                vidElement.load();
+                                vidElement.style.display = 'block';
+                                document.getElementById(`loading-${id}`).style.display = 'none';
+                            })
+                            .catch(err => {
+                                document.getElementById(`loading-${id}`).innerHTML = 'Error loading video stream.';
+                            });
+                    });
+                }
+            }
+
+            if (videosFound === 0) {
+                listObj.innerHTML = `<p style="color: var(--text-muted)">No videos found for ${categoryName} in the database yet. (Make sure you uploaded the mp4 files to the Django Admin!)</p>`;
+            }
+        }
+
+        function goBack() {
+            document.getElementById('videoSection').style.display = 'none';
+            document.getElementById('categoryGrid').style.display = 'grid';
+        }
+    </script>
+</body>
+
+</html>

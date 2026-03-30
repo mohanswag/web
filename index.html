@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlexAI - Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <div class="glass-card auth-container" id="loginBox">
+        <div class="nav-logo" style="margin-bottom: 2rem;">
+            <i class="fas fa-dumbbell" style="color: var(--primary);"></i> Flex<span>AI</span>
+        </div>
+        <h1>Welcome Back</h1>
+        <p>Enter your credentials to access your dashboard.</p>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="loginEmail" class="form-control" required placeholder="example@email.com">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="loginPassword" class="form-control" required placeholder="••••••••">
+                <div style="text-align: right; margin-top: 0.5rem;">
+                    <a onclick="showForgot()"
+                        style="color: var(--primary); font-size: 0.8rem; cursor: pointer; text-decoration: none;">Forgot
+                        Password?</a>
+                </div>
+            </div>
+            <button type="submit" class="btn-primary" id="loginBtn">Log In</button>
+        </form>
+
+        <div class="toggle-auth">
+            Don't have an account? <a onclick="toggleForms()">Sign Up</a>
+        </div>
+    </div>
+
+    <div class="glass-card auth-container" id="signupBox" style="display: none;">
+        <div class="nav-logo" style="margin-bottom: 2rem;">
+            <i class="fas fa-dumbbell" style="color: var(--primary);"></i> Flex<span>AI</span>
+        </div>
+        <h1>Create Account</h1>
+        <p>Start your fitness journey today.</p>
+
+        <form id="signupForm">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="signupName" class="form-control" required placeholder="John Doe">
+            </div>
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="signupEmail" class="form-control" required placeholder="example@email.com">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="signupPassword" class="form-control" required placeholder="••••••••">
+            </div>
+            <button type="submit" class="btn-primary" id="signupBtn">Sign Up</button>
+        </form>
+
+        <div class="toggle-auth">
+            Already have an account? <a onclick="toggleForms()">Log In</a>
+        </div>
+    </div>
+
+    <!-- Forgot Password Box -->
+    <div class="glass-card auth-container" id="forgotBox" style="display: none;">
+        <div class="nav-logo" style="margin-bottom: 2rem;">
+            <i class="fas fa-dumbbell" style="color: var(--primary);"></i> Flex<span>AI</span>
+        </div>
+        <h1>Reset Password</h1>
+        <p>Enter your email to receive a 6-digit OTP.</p>
+
+        <form id="forgotForm">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="forgotEmail" class="form-control" required placeholder="example@email.com">
+            </div>
+            <button type="submit" class="btn-primary" id="forgotBtn">Send Reset Instructions</button>
+        </form>
+
+        <div class="toggle-auth">
+            Remembered your password? <a onclick="showLogin()">Log In</a>
+        </div>
+    </div>
+
+    <!-- Verify OTP Box -->
+    <div class="glass-card auth-container" id="verifyBox" style="display: none;">
+        <div class="nav-logo" style="margin-bottom: 2rem;">
+            <i class="fas fa-dumbbell" style="color: var(--primary);"></i> Flex<span>AI</span>
+        </div>
+        <h1>Verify OTP</h1>
+        <p id="verifyStatusText">Enter the 6-digit code sent to your email.</p>
+
+        <form id="verifyForm">
+            <div class="form-group">
+                <label>6-Digit OTP</label>
+                <input type="text" id="verifyOtp" class="form-control" required placeholder="123456" maxlength="6"
+                    pattern="\d{6}">
+            </div>
+            <div class="form-group">
+                <label>New Password</label>
+                <input type="password" id="verifyNewPassword" class="form-control" required placeholder="••••••••"
+                    minlength="6">
+            </div>
+            <button type="submit" class="btn-primary" id="verifyBtn">Verify and Update</button>
+        </form>
+
+        <div class="toggle-auth">
+            <a onclick="showForgot()"><i class="fas fa-arrow-left"></i> Change Email</a>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        // Redirect if already logged in
+        if (localStorage.getItem('FLEXAI_USERNAME')) {
+            window.location.href = 'dashboard.html';
+        }
+
+        function toggleForms() {
+            const login = document.getElementById('loginBox');
+            const signup = document.getElementById('signupBox');
+            const forgot = document.getElementById('forgotBox');
+            const verify = document.getElementById('verifyBox');
+
+            // Default toggle logic (back to login or signup)
+            if (login.style.display === 'none') {
+                showLogin();
+            } else {
+                showSignup();
+            }
+        }
+
+        function showLogin() {
+            hideAll();
+            document.getElementById('loginBox').style.display = 'block';
+        }
+
+        function showSignup() {
+            hideAll();
+            document.getElementById('signupBox').style.display = 'block';
+        }
+
+        function showForgot() {
+            hideAll();
+            document.getElementById('forgotBox').style.display = 'block';
+        }
+
+        function showVerify(email) {
+            hideAll();
+            document.getElementById('verifyBox').style.display = 'block';
+            document.getElementById('verifyStatusText').innerHTML = `Enter the 6-digit code sent to <strong>${email}</strong>.`;
+            currentResetEmail = email;
+        }
+
+        function hideAll() {
+            document.getElementById('loginBox').style.display = 'none';
+            document.getElementById('signupBox').style.display = 'none';
+            document.getElementById('forgotBox').style.display = 'none';
+            document.getElementById('verifyBox').style.display = 'none';
+        }
+
+        let currentResetEmail = '';
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<div class="loader"></div>';
+            btn.disabled = true;
+
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            const res = await ApiService.login(email, password);
+
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+
+            if (res.ok && res.data.success) {
+                localStorage.setItem('FLEXAI_USERNAME', res.data.username);
+                window.location.href = 'dashboard.html';
+            } else {
+                showToast(res.data.error || 'Login failed', 'error');
+            }
+        });
+
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('signupBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<div class="loader"></div>';
+            btn.disabled = true;
+
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+
+            // Generate quick username
+            const username = email.split('@')[0].replace(/[^a-zA-Z0-9]/g, '') + Math.floor(Math.random() * 1000);
+
+            const res = await ApiService.signup(username, email, password, name);
+
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+
+            if (res.ok) {
+                localStorage.setItem('FLEXAI_USERNAME', username);
+                window.location.href = 'dashboard.html';
+            } else {
+                showToast(res.data.error || 'Signup failed', 'error');
+            }
+        });
+
+        document.getElementById('forgotForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('forgotBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<div class="loader"></div>';
+            btn.disabled = true;
+
+            const email = document.getElementById('forgotEmail').value;
+
+            const res = await ApiService.requestPasswordReset(email);
+
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+
+            if (res.ok) {
+                showToast('OTP sent to your email');
+                showVerify(email);
+            } else {
+                showToast(res.data.error || 'Failed to send OTP', 'error');
+            }
+        });
+
+        document.getElementById('verifyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('verifyBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<div class="loader"></div>';
+            btn.disabled = true;
+
+            const otp = document.getElementById('verifyOtp').value;
+            const newPassword = document.getElementById('verifyNewPassword').value;
+
+            const res = await ApiService.verifyPasswordReset(currentResetEmail, otp, newPassword);
+
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+
+            if (res.ok) {
+                showToast('Password updated successfully!');
+                showLogin();
+            } else {
+                showToast(res.data.error || 'Invalid or expired OTP', 'error');
+            }
+        });
+    </script>
+</body>
+
+</html>

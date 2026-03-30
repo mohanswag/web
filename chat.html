@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlexAI - Chat</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 100px);
+            background: rgba(13, 17, 23, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .chat-box {
+            flex-grow: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 1rem;
+            border-radius: 12px;
+            line-height: 1.5;
+        }
+
+        .message.user {
+            background: var(--primary);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 2px;
+        }
+
+        .message.ai {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            align-self: flex-start;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-bottom-left-radius: 2px;
+        }
+
+        .chat-input-area {
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input-area input {
+            flex-grow: 1;
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-layout">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="nav-logo">
+                <i class="fas fa-dumbbell" style="color: var(--primary);"></i> Flex<span>AI</span>
+            </div>
+
+            <a href="dashboard.html" class="nav-item">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="workouts.html" class="nav-item">
+                <i class="fas fa-list-ul"></i> Workouts
+            </a>
+            <a href="#" class="nav-item active">
+                <i class="fas fa-robot"></i> FlexAI Chat
+            </a>
+
+            <div style="margin-top: auto; padding-top: 5rem;">
+                <a href="#" class="nav-item" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="header-bar" style="margin-bottom: 1.5rem;">
+                <div>
+                    <h1 class="user-greeting">FlexAI <span>Virtual Coach</span></h1>
+                    <p style="color: var(--text-muted); margin-top: 5px;">Ask about your nutrition, form, or general
+                        fitness tips.</p>
+                </div>
+            </header>
+
+            <div class="chat-container">
+                <div class="chat-box" id="chatBox">
+                    <div class="message ai">
+                        Hello! I am your FlexAI personal trainer. What fitness goals are we crushing today?
+                    </div>
+                </div>
+                <form class="chat-input-area" id="chatForm">
+                    <input type="text" id="chatInput" class="form-control" placeholder="Ask FlexAI..." required
+                        autocomplete="off">
+                    <button type="submit" class="btn-primary" style="width: auto; padding: 0 2rem;" id="sendBtn">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        const username = localStorage.getItem('FLEXAI_USERNAME');
+        if (!username) window.location.href = 'index.html';
+
+        function logout() {
+            localStorage.removeItem('FLEXAI_USERNAME');
+            window.location.href = 'index.html';
+        }
+
+        const chatForm = document.getElementById('chatForm');
+        const chatInput = document.getElementById('chatInput');
+        const chatBox = document.getElementById('chatBox');
+        const sendBtn = document.getElementById('sendBtn');
+
+        function appendMessage(text, isUser) {
+            const div = document.createElement('div');
+            div.className = `message ${isUser ? 'user' : 'ai'}`;
+            // Simple markdown handling for bold
+            let formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            div.innerHTML = formattedText;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return div;
+        }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            appendMessage(text, true);
+            chatInput.value = '';
+
+            const typingMsg = appendMessage('<i class="fas fa-circle-notch fa-spin"></i> FlexAI is typing...', false);
+
+            sendBtn.disabled = true;
+
+            // Use the global fetch API to call the chatbot
+            try {
+                const res = await fetch(`${BASE_URL}/chat/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'ngrok-skip-browser-warning': 'true'
+                    },
+                    body: JSON.stringify({ message: text, language: "English" }) // Using English by default on web
+                });
+
+                const data = await res.json();
+                chatBox.removeChild(typingMsg);
+
+                if (res.ok && data.response) {
+                    appendMessage(data.response, false);
+                } else {
+                    appendMessage("Sorry, the AI engine seems to be offline. Make sure the ML FastAPI server is running on port 8001.", false);
+                }
+            } catch (e) {
+                chatBox.removeChild(typingMsg);
+                appendMessage("Network error reaching the AI server.", false);
+            }
+            sendBtn.disabled = false;
+        });
+    </script>
+</body>
+
+</html>
